@@ -51,11 +51,13 @@ public class BallController : MonoBehaviour
     [SerializeField] private AudioClip pointSound;
     [SerializeField] private AudioClip bounceSound;
     [SerializeField] private AudioClip invisibilitySound;
+    [SerializeField] private AudioClip strongBounceSound;
 
     [Header("VFX")]
     [SerializeField] private GameObject wallParticles;
     [SerializeField] private float bounceShakeDuration = 0.1f;
-    [SerializeField] private float bounceShakeMagnitude = 0.1f;
+    [SerializeField] private float minBounceShakeMagnitude = 0.05f;
+    [SerializeField] private float maxBounceShakeMagnitude = 0.2f;
 
     void Start()
     {
@@ -124,18 +126,32 @@ public class BallController : MonoBehaviour
         if (transform.position.y + boxCollider.size.y / 2 > up && Mathf.Sign(direction.y) > 0)
         {
             direction = new Vector2(direction.x, direction.y * -1);
-            if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            if (!isOutside)
+            {
+                audioSource.PlayOneShot(bounceSound);
+            }
+
             SpawnBounceParticles(0.0f, boxCollider.size.y / 2, 180.0f);
-            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+            
         }
 
         if (transform.position.y - boxCollider.size.y / 2 < down && Mathf.Sign(direction.y) < 0)
         {
             direction = new Vector2(direction.x, direction.y * -1);
-            if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            if (!isOutside)
+            {
+                audioSource.PlayOneShot(bounceSound);
+            }
             SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
-            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+            BounceShake();
         }
+    }
+
+    private void BounceShake()
+    {
+        float magnitude = Mathf.LerpUnclamped(minBounceShakeMagnitude, maxBounceShakeMagnitude, speed / maxSpeed);
+        Debug.Log("Bounce Shake Magnitude: " + magnitude);
+        ShakeCamera(bounceShakeDuration, magnitude);
     }
 
     private void ShakeCamera(float duration, float magnitude)
@@ -169,7 +185,7 @@ public class BallController : MonoBehaviour
 
     void FixedUpdate()
     {
-        rb.MovePosition((Vector2)transform.position + (direction.normalized * speed * (doubleSpeedStacks > 0 ? 1.3f : 1.0f) * Time.fixedDeltaTime));
+        rb.MovePosition((Vector2)transform.position + (direction.normalized * speed * (doubleSpeedStacks > 0 ? 1.5f : 1.0f) * Time.fixedDeltaTime));
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -196,7 +212,7 @@ public class BallController : MonoBehaviour
             }
 
             SpawnBounceParticles(Mathf.Sign(direction.x) * boxCollider.size.x / 2, 0.0f, Mathf.Sign(direction.x) > 0 ? -90.0f : 90.0f);
-            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+            BounceShake();
 
             lastPlayerHit = collision.gameObject;
 
@@ -206,6 +222,7 @@ public class BallController : MonoBehaviour
         }
 
         audioSource.PlayOneShot(bounceSound);
+        audioSource.PlayOneShot(strongBounceSound, Mathf.Lerp(0.0f, 1.5f, speed / maxSpeed));
     }
 
     public void SetDirection(Vector2 dir)
