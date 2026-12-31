@@ -305,8 +305,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallController
   initialSpeed: 6
+  maxInitialSpeed: 8
+  initialSpeedIncremental: 0.5
   onCollisionSpeedAdd: 0.8
-  maxSpeed: 12
+  maxSpeed: 14
   intangibilityTimeOnHit: 0.8
   right: 9
   left: -9

@@ -13,8 +13,8 @@ public class BallController : MonoBehaviour
     public int doubleSpeedStacks { get; private set; }
     private Dictionary<Power, int> powerBounceStacks = new Dictionary<Power, int>();
 
-    [SerializeField] private float initialSpeed = 1.0f;
-    [SerializeField] private float maxInitialSpeed = 3.0f;
+    [SerializeField] private float initialSpeed = 6.0f;
+    [SerializeField] private float maxInitialSpeed = 8.0f;
     [SerializeField] private float initialSpeedIncremental = 0.5f;
     private float speed;
     [SerializeField] private float onCollisionSpeedAdd = 0.2f;
