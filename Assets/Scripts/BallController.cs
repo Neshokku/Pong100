@@ -174,7 +174,7 @@ public class BallController : MonoBehaviour
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (collision.gameObject.CompareTag("Paddle") && !(IsIntangible() && collision.gameObject != lastPlayerHit))
+        if (collision.gameObject.CompareTag("Paddle") && !(IsIntangible() && collision.gameObject == lastPlayerHit))
         {
             float hitPoint = transform.position.y - collision.transform.position.y;
             float paddleHeight = collision.collider.bounds.size.y;
@@ -228,7 +228,7 @@ public class BallController : MonoBehaviour
         intangibleStacks = 0;
     }
 
-    private bool IsIntangible() { return intangibleStacks < 0; }
+    private bool IsIntangible() { return intangibleStacks > 0; }
 
     private IEnumerator IntangibleForSecondsRoutine(float seconds)
     {
@@ -303,8 +303,6 @@ public class BallController : MonoBehaviour
             greenAura.SetActive(true);
             startDoublePoints.Invoke();
         }
-
-
     }
 
     public bool CheckForPower(Power power)
@@ -369,8 +367,9 @@ public class BallController : MonoBehaviour
     }
 
 
-    public void TelekinesisBind(Transform playerToFollow, TelekinesisOverlay overlay, GameObject telekinesisSignal)
+    public void TelekinesisBind(Transform playerToFollow, TelekinesisOverlay overlay, GameObject telekinesisSignal, int durationInBounces)
     {
+        AddBounceDependantModifiier(Power.Telekinesis, durationInBounces);
         StartCoroutine(TelekinesisRoutine(playerToFollow, overlay, telekinesisSignal));
     }
 
@@ -378,22 +377,9 @@ public class BallController : MonoBehaviour
     {
         isOnTelekinesis = true;
 
-        float telekinesisStrength = speed / 3f;
-        float telekinesisTime = 2.0f;
+        while (CheckForPower(Power.Telekinesis) && !isOutside) {
 
-        float t = 0.0f;
-
-        while (t < telekinesisTime)
-        {
-            t += Time.deltaTime;
-
-            if (isOutside)
-            {
-                isOnTelekinesis = false;
-                Destroy(overlay.gameObject);
-                Destroy(telekinesisSignal);
-                yield break;
-            }
+            float telekinesisStrength = speed / 3f;
 
             Vector2 newDirection = Vector2.zero;
             float tolerance = 0.5f;
@@ -414,8 +400,16 @@ public class BallController : MonoBehaviour
             yield return null;
         }
 
+        RemoveModifier(Power.Telekinesis);
         isOnTelekinesis = false;
-        overlay.FadeOut();
         Destroy(telekinesisSignal);
+
+        if (isOutside) {
+            Destroy(overlay.gameObject);
+        }
+        else {
+            overlay.FadeOut();
+        }
+        
     }
 }

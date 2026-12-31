@@ -33,6 +33,7 @@ public class PlayerPowerController : MonoBehaviour
     [SerializeField] private AudioClip invisibilitySound;
 
     [Header("TelekinesisConfig")]
+    [SerializeField] private int telekinesisBounces = 3;
     [SerializeField] private AudioClip telekinesisSound;
 
     [Header("SoulConfig")]
@@ -192,7 +193,7 @@ public class PlayerPowerController : MonoBehaviour
                 signal.transform.localPosition = new Vector2(-Mathf.Sign(transform.position.x) * 1.0f, 0.0f);
                 signal.transform.localScale = new Vector3(-Mathf.Sign(transform.position.x), 1.0f, 1.0f);
                 TelekinesisOverlay vfxComponent = vfx.GetComponent<TelekinesisOverlay>();
-                ballController.TelekinesisBind(transform, vfxComponent, signal);
+                ballController.TelekinesisBind(transform, vfxComponent, signal, telekinesisBounces);
                 mainSource.PlayOneShot(telekinesisSound);
             }
         }

@@ -217,6 +217,7 @@ MonoBehaviour:
   doubleSound: {fileID: 8300000, guid: 9f81a3266b79f2845a1ed52dfd437fb3, type: 3}
   invisibilityBounces: 2
   invisibilitySound: {fileID: 8300000, guid: dc73c6ec3b9bebc4287ef4a2e9c13dc8, type: 3}
+  telekinesisBounces: 3
   telekinesisSound: {fileID: 8300000, guid: 3fdb0a8a1e732a442acf34f4b14d7d49, type: 3}
   soulSound: {fileID: 8300000, guid: 2cb8c3b80227dd44fa89852d626e1ef0, type: 3}
   inversionVFX: {fileID: 7150466498841561496, guid: 2665eb47c5267614fb8a5588ac31b981, type: 3}
