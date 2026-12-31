@@ -48,7 +48,7 @@ public class GameManagerController : MonoBehaviour
     [SerializeField] private ControlSet p2ControlSet;
 
     [Header("Config")]
-    [SerializeField] private float timeBetweenMultiplierIncreases = 20.0f;
+    [SerializeField] private int bouncesBetweenMultiplierIncreases = 8;
     [SerializeField] private int pointMultiplier = 1;
 
     [Header("Sounds")]
@@ -60,6 +60,8 @@ public class GameManagerController : MonoBehaviour
 
     private bool paused = false;
     private bool isRatioSmall = false;
+
+    private int bouncesForMultiplierIncrease;
 
     public bool gameUp { get; private set; } = false;
 
@@ -80,13 +82,17 @@ public class GameManagerController : MonoBehaviour
     {
         playerInput.actions["Pause"].performed += TogglePause;
         StartCoroutine(StartGameRoutine());
-        StartCoroutine(MultiplierIncreaseRoutine());
     }
 
     private void Update()
     {
         if (gameUp) WinCheck();
         HandleDoublePointTimers();
+    }
+
+    private void OnDestroy()
+    {
+        ballController.bouncedOnPaddle -= HandlePaddleBounce;
     }
 
     public PlayerPowerController GetPowerControllerFromPlayer(PlayerID playerID)
@@ -174,6 +180,7 @@ public class GameManagerController : MonoBehaviour
 
         GameObject ball = Instantiate(ballPrefab, Vector2.zero, Quaternion.identity);
         ballController = ball.GetComponent<BallController>();
+        ballController.bouncedOnPaddle += HandlePaddleBounce;
         WriteMultiplierText();
         player1ScoreUI.WriteScore();
         player2ScoreUI.WriteScore();
@@ -207,15 +214,16 @@ public class GameManagerController : MonoBehaviour
         return pointMultiplier * (doublePointStacks.Count > 0 ? (doublePointStacks.Count * 2) : 1);
     }
 
-    IEnumerator MultiplierIncreaseRoutine()
+    private void HandlePaddleBounce()
     {
-        while (true)
+        bouncesForMultiplierIncrease++;
+        if (bouncesForMultiplierIncrease >= bouncesBetweenMultiplierIncreases)
         {
-            yield return new WaitForSeconds(timeBetweenMultiplierIncreases);
             pointMultiplier++;
             WriteMultiplierText();
             audioSource.PlayOneShot(multiplierUpSound);
             StartCoroutine(MultiplierTextIncreaseEffectRoutine());
+            bouncesForMultiplierIncrease = 0;
         }
     }
 
