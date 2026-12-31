@@ -10,7 +10,7 @@ public class BallController : MonoBehaviour
     // Base
     private float originalBallAlpha;
     private float originalGreenAuraAlpha;
-    private List<float> doubleSpeedStacks = new List<float>();
+    public int doubleSpeedStacks { get; private set; }
     private Dictionary<Power, int> powerBounceStacks = new Dictionary<Power, int>();
 
     [SerializeField] private float initialSpeed = 1.0f;
@@ -33,6 +33,8 @@ public class BallController : MonoBehaviour
 
     public bool isOnTelekinesis { get; private set; } = false;
     public event Action bouncedOnPaddle;
+    public event Action startDoublePoints;
+    public event Action stopDoublePoints;
 
     [Header("References")]
     [SerializeField] SpriteRenderer spriteRenderer;
@@ -134,8 +136,6 @@ public class BallController : MonoBehaviour
             SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
             ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
         }
-
-        HandleDoubleSpeed();
     }
 
     private void ShakeCamera(float duration, float magnitude)
@@ -169,7 +169,7 @@ public class BallController : MonoBehaviour
 
     void FixedUpdate()
     {
-        rb.MovePosition((Vector2)transform.position + (direction.normalized * speed * (doubleSpeedStacks.Count > 0 ? 1.3f : 1.0f) * Time.fixedDeltaTime));
+        rb.MovePosition((Vector2)transform.position + (direction.normalized * speed * (doubleSpeedStacks > 0 ? 1.3f : 1.0f) * Time.fixedDeltaTime));
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -243,8 +243,9 @@ public class BallController : MonoBehaviour
 
         List<Power> endingPowers = new List<Power>();
 
-        foreach(var key in powerBounceStacks.Keys.ToList())
+        foreach (var key in powerBounceStacks.Keys.ToList())
         {
+            Debug.Log(key + " Stacks: " + powerBounceStacks[key]);
             powerBounceStacks[key]--;
             if (powerBounceStacks[key] <= 0) {
                 endingPowers.Add(key);
@@ -257,6 +258,11 @@ public class BallController : MonoBehaviour
         if (endingPowers.Contains(Power.Invisibility))
         {
             ResetInvisibility();
+        }
+        if (endingPowers.Contains(Power.Double))
+        {
+            ResetDoubleSpeed();
+            stopDoublePoints.Invoke();
         }
     }
     private void StartInvisibility()
@@ -292,6 +298,12 @@ public class BallController : MonoBehaviour
             }
         }
 
+        if (power == Power.Double)
+        {
+            greenAura.SetActive(true);
+            startDoublePoints.Invoke();
+        }
+
 
     }
 
@@ -300,32 +312,11 @@ public class BallController : MonoBehaviour
         return powerBounceStacks.ContainsKey(power);
     }
 
-    public void DoubleSpeedForSeconds(float seconds)
-    {
-        doubleSpeedStacks.Add(seconds);
-        greenAura.SetActive(true);
-    }
-
     private void ResetDoubleSpeed()
     {
-        doubleSpeedStacks.Clear();
+        RemoveModifier(Power.Double);
+        doubleSpeedStacks = 0;
         greenAura.SetActive(false);
-    }
-
-    private void HandleDoubleSpeed()
-    {
-        for (int i = 0; i < doubleSpeedStacks.Count; i++)
-        {
-            doubleSpeedStacks[i] -= Time.deltaTime;
-            if (doubleSpeedStacks[i] <= 0.0f)
-            {
-                doubleSpeedStacks.RemoveAt(i);
-                if (doubleSpeedStacks.Count <= 0)
-                {
-                    ResetDoubleSpeed();
-                }
-            }
-        }
     }
 
     private IEnumerator FadeInRoutine()

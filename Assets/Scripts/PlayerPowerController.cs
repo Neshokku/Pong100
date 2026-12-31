@@ -25,7 +25,7 @@ public class PlayerPowerController : MonoBehaviour
     [SerializeField] private AudioClip shootSound;
 
     [Header("DoubleConfig")]
-    [SerializeField] private float doubleTime = 3.0f;
+    [SerializeField] private int doubleBounces = 6;
     [SerializeField] private AudioClip doubleSound;
 
     [Header("InvisibilityConfig")]
@@ -69,12 +69,6 @@ public class PlayerPowerController : MonoBehaviour
     private bool IsOnLeftSide()
     {
         return transform.position.x < 0;
-    }
-
-
-    IEnumerator DoublePowerRoutine()
-    {
-        yield return new WaitForSeconds(doubleTime);
     }
 
     private void OnSoulCollision(Power power, Vector3 position)
@@ -163,8 +157,7 @@ public class PlayerPowerController : MonoBehaviour
             else
             {
                 mainSource.PlayOneShot(doubleSound);
-                gm?.ApplyDoublePointsForSeconds(doubleTime);
-                ballController?.DoubleSpeedForSeconds(doubleTime);
+                ballController?.AddBounceDependantModifiier(Power.Double, doubleBounces);
             }
         }
 
