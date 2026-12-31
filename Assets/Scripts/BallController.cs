@@ -252,7 +252,13 @@ public class BallController : MonoBehaviour
     }
     private void ResetInvisibility()
     {
+        RemoveModifier(Power.Invisibility);
         StartCoroutine(FadeInRoutine());
+    }
+
+    private void RemoveModifier(Power power)
+    {
+        if (powerBounceStacks.ContainsKey(power)) powerBounceStacks.Remove(power);
     }
 
     public void AddBounceDependantModifiier(Power power, int durationInBounces)
