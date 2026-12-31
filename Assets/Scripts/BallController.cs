@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Unity.VisualScripting;
@@ -11,6 +12,7 @@ public class BallController : MonoBehaviour
 
     private List<float> doubleSpeedStacks = new List<float>();
     private float invisibleTime = 0.0f;
+    private Dictionary<Power, int> powerBounceStacks;
 
     [SerializeField] private float initialSpeed = 1.0f;
     private float speed;
@@ -31,6 +33,7 @@ public class BallController : MonoBehaviour
     private int lastOut = 0;
 
     public bool isOnTelekinesis { get; private set; } = false;
+    public event Action bouncedOnPaddle;
 
     [Header("References")]
     [SerializeField] SpriteRenderer spriteRenderer;
@@ -67,10 +70,10 @@ public class BallController : MonoBehaviour
     // randomizes the direction of the ball
     private void RandomizeDirection()
     {
-        if (lastOut == 0) lastOut = Random.value > 0.5 ? 1 : -1;
+        if (lastOut == 0) lastOut = UnityEngine.Random.value > 0.5 ? 1 : -1;
         float horizontalDir = -lastOut;
 
-        float angle = Random.Range(-45f, 45f);
+        float angle = UnityEngine.Random.Range(-45f, 45f);
 
         float rad = angle * Mathf.Deg2Rad;
         direction = new Vector2(
@@ -119,7 +122,6 @@ public class BallController : MonoBehaviour
         HandleInvisibility();
     }
 
-    // resets the ball position to the center of the screen
     private void ResetBall()
     {
         if (!gm.gameUp) return;
@@ -164,6 +166,9 @@ public class BallController : MonoBehaviour
             lastPlayerHit = collision.gameObject;
 
             IntangibleForSeconds(intangibilityTimeOnHit);
+
+            bouncedOnPaddle?.Invoke();
+
             if (collision.gameObject != invisibilityByPlayer) ResetInvisibility();
         }
 
