@@ -733,7 +733,7 @@ MonoBehaviour:
   pauseButton: {fileID: 1563619815}
   p1ControlSet: {fileID: 483480231}
   p2ControlSet: {fileID: 2051843437}
-  timeBetweenMultiplierIncreases: 20
+  bouncesBetweenMultiplierIncreases: 8
   pointMultiplier: 1
   multiplierUpSound: {fileID: 8300000, guid: 7fe6d51aafe79b244b9e097f7927701c, type: 3}
   explosionSound: {fileID: 8300000, guid: b6e7a352733278f48b6f1ad393b064c5, type: 3}

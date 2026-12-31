@@ -50,6 +50,9 @@ public class BallController : MonoBehaviour
     [SerializeField] private AudioClip bounceSound;
     [SerializeField] private AudioClip invisibilitySound;
 
+    [Header("VFX")]
+    [SerializeField] private GameObject wallParticles;
+
     void Start()
     {
         originalBallAlpha = spriteRenderer.color.a;
@@ -117,15 +120,26 @@ public class BallController : MonoBehaviour
         {
             direction = new Vector2(direction.x, direction.y * -1);
             if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            SpawnBounceParticles(0.0f, boxCollider.size.y / 2, 180.0f);
         }
 
         if (transform.position.y - boxCollider.size.y / 2 < down && Mathf.Sign(direction.y) < 0)
         {
             direction = new Vector2(direction.x, direction.y * -1);
             if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
         }
 
         HandleDoubleSpeed();
+    }
+
+    private void SpawnBounceParticles(float xOffset, float yOffset, float zRotation)
+    {
+        Vector3 position = transform.position + new Vector3(xOffset, yOffset, 0f);
+        var ps = Instantiate(wallParticles, position, Quaternion.Euler(0f, 0f, zRotation)).GetComponent<ParticleSystem>();
+
+        var main = ps.main;
+        main.startColor = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b);
     }
 
     private void ResetBall()
@@ -168,6 +182,8 @@ public class BallController : MonoBehaviour
                 Color color = playerController.GetColor();
                 spriteRenderer.color = new(color.r, color.g, color.b, spriteRenderer.color.a);
             }
+
+            SpawnBounceParticles(Mathf.Sign(direction.x) * boxCollider.size.x / 2, 0.0f, Mathf.Sign(direction.x) > 0 ? -90.0f : 90.0f);
 
             lastPlayerHit = collision.gameObject;
 
