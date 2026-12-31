@@ -44,10 +44,10 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: -142804840095296936, guid: ca2e61968e5f9b84fbdd01250a9a4ada, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 0
+  m_PlayOnAwake: 1
   m_Volume: 1
   m_Pitch: 1
-  Loop: 0
+  Loop: 1
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
