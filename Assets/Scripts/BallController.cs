@@ -52,6 +52,8 @@ public class BallController : MonoBehaviour
 
     [Header("VFX")]
     [SerializeField] private GameObject wallParticles;
+    [SerializeField] private float bounceShakeDuration = 0.1f;
+    [SerializeField] private float bounceShakeMagnitude = 0.1f;
 
     void Start()
     {
@@ -94,6 +96,7 @@ public class BallController : MonoBehaviour
 
     private void Update()
     {
+        
         if (transform.position.x > right && !isOutside)
         {
             isOutside = true;
@@ -121,6 +124,7 @@ public class BallController : MonoBehaviour
             direction = new Vector2(direction.x, direction.y * -1);
             if (!isOutside) audioSource.PlayOneShot(bounceSound);
             SpawnBounceParticles(0.0f, boxCollider.size.y / 2, 180.0f);
+            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
         }
 
         if (transform.position.y - boxCollider.size.y / 2 < down && Mathf.Sign(direction.y) < 0)
@@ -128,9 +132,17 @@ public class BallController : MonoBehaviour
             direction = new Vector2(direction.x, direction.y * -1);
             if (!isOutside) audioSource.PlayOneShot(bounceSound);
             SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
+            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
         }
 
         HandleDoubleSpeed();
+    }
+
+    private void ShakeCamera(float duration, float magnitude)
+    {
+        if (isOutside) return;
+        CameraShake cmrShk = FindFirstObjectByType<CameraShake>();
+        if (cmrShk != null) cmrShk.StartShake(duration, magnitude);
     }
 
     private void SpawnBounceParticles(float xOffset, float yOffset, float zRotation)
@@ -184,6 +196,7 @@ public class BallController : MonoBehaviour
             }
 
             SpawnBounceParticles(Mathf.Sign(direction.x) * boxCollider.size.x / 2, 0.0f, Mathf.Sign(direction.x) > 0 ? -90.0f : 90.0f);
+            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
 
             lastPlayerHit = collision.gameObject;
 
