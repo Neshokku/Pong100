@@ -126,7 +126,6 @@ public class BallController : MonoBehaviour
             {
                 audioSource.PlayOneShot(bounceSound);
             }
-
             SpawnBounceParticles(0.0f, boxCollider.size.y / 2, 180.0f);
             
         }
@@ -139,7 +138,6 @@ public class BallController : MonoBehaviour
                 audioSource.PlayOneShot(bounceSound);
             }
             SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
-            BounceShake();
         }
     }
 
