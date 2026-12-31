@@ -25,14 +25,15 @@ public class PlayerPowerController : MonoBehaviour
     [SerializeField] private AudioClip shootSound;
 
     [Header("DoubleConfig")]
-    [SerializeField] private float doubleTime = 3.0f;
+    [SerializeField] private int doubleBounces = 6;
     [SerializeField] private AudioClip doubleSound;
 
     [Header("InvisibilityConfig")]
-    [SerializeField] private float invisibilityTime = 1.0f;
+    [SerializeField] private int invisibilityBounces = 2;
     [SerializeField] private AudioClip invisibilitySound;
 
     [Header("TelekinesisConfig")]
+    [SerializeField] private int telekinesisBounces = 3;
     [SerializeField] private AudioClip telekinesisSound;
 
     [Header("SoulConfig")]
@@ -69,12 +70,6 @@ public class PlayerPowerController : MonoBehaviour
     private bool IsOnLeftSide()
     {
         return transform.position.x < 0;
-    }
-
-
-    IEnumerator DoublePowerRoutine()
-    {
-        yield return new WaitForSeconds(doubleTime);
     }
 
     private void OnSoulCollision(Power power, Vector3 position)
@@ -163,8 +158,7 @@ public class PlayerPowerController : MonoBehaviour
             else
             {
                 mainSource.PlayOneShot(doubleSound);
-                gm?.ApplyDoublePointsForSeconds(doubleTime);
-                ballController?.DoubleSpeedForSeconds(doubleTime);
+                ballController?.AddBounceDependantModifiier(Power.Double, doubleBounces);
             }
         }
 
@@ -172,13 +166,13 @@ public class PlayerPowerController : MonoBehaviour
         {
             BallController ballController = FindFirstObjectByType<BallController>();
 
-            if (ballController == null || ballController.isOutside)
+            if (ballController == null || ballController.isOutside || ballController.CheckForPower(Power.Invisibility))
             {
                 cancelPowerLoss = true;
             }
             else
             {
-                ballController?.InvisibilityForSeconds(invisibilityTime, gameObject);
+                ballController?.AddBounceDependantModifiier(Power.Invisibility, invisibilityBounces);
                 Instantiate(invisibilityVFX, ballController.gameObject.transform.position, Quaternion.identity);
                 mainSource.PlayOneShot(invisibilitySound);
             }
@@ -199,7 +193,7 @@ public class PlayerPowerController : MonoBehaviour
                 signal.transform.localPosition = new Vector2(-Mathf.Sign(transform.position.x) * 1.0f, 0.0f);
                 signal.transform.localScale = new Vector3(-Mathf.Sign(transform.position.x), 1.0f, 1.0f);
                 TelekinesisOverlay vfxComponent = vfx.GetComponent<TelekinesisOverlay>();
-                ballController.TelekinesisBind(transform, vfxComponent, signal);
+                ballController.TelekinesisBind(transform, vfxComponent, signal, telekinesisBounces);
                 mainSource.PlayOneShot(telekinesisSound);
             }
         }

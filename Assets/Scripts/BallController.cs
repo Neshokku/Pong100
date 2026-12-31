@@ -1,5 +1,7 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -8,9 +10,8 @@ public class BallController : MonoBehaviour
     // Base
     private float originalBallAlpha;
     private float originalGreenAuraAlpha;
-
-    private List<float> doubleSpeedStacks = new List<float>();
-    private float invisibleTime = 0.0f;
+    public int doubleSpeedStacks { get; private set; }
+    private Dictionary<Power, int> powerBounceStacks = new Dictionary<Power, int>();
 
     [SerializeField] private float initialSpeed = 1.0f;
     private float speed;
@@ -31,6 +32,9 @@ public class BallController : MonoBehaviour
     private int lastOut = 0;
 
     public bool isOnTelekinesis { get; private set; } = false;
+    public event Action bouncedOnPaddle;
+    public event Action startDoublePoints;
+    public event Action stopDoublePoints;
 
     [Header("References")]
     [SerializeField] SpriteRenderer spriteRenderer;
@@ -42,12 +46,16 @@ public class BallController : MonoBehaviour
     private BoxCollider2D boxCollider;
     private GameManagerController gm;
     public GameObject lastPlayerHit { get; private set; }
-    private GameObject invisibilityByPlayer;
     [Header("Sounds")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip pointSound;
     [SerializeField] private AudioClip bounceSound;
     [SerializeField] private AudioClip invisibilitySound;
+
+    [Header("VFX")]
+    [SerializeField] private GameObject wallParticles;
+    [SerializeField] private float bounceShakeDuration = 0.1f;
+    [SerializeField] private float bounceShakeMagnitude = 0.1f;
 
     void Start()
     {
@@ -64,13 +72,22 @@ public class BallController : MonoBehaviour
         gm = FindFirstObjectByType<GameManagerController>();
     }
 
+    private void OnEnable()
+    {
+        bouncedOnPaddle += HandleBounce;
+    }
+    private void OnDisable()
+    {
+        bouncedOnPaddle -= HandleBounce;
+    }
+
     // randomizes the direction of the ball
     private void RandomizeDirection()
     {
-        if (lastOut == 0) lastOut = Random.value > 0.5 ? 1 : -1;
+        if (lastOut == 0) lastOut = UnityEngine.Random.value > 0.5 ? 1 : -1;
         float horizontalDir = -lastOut;
 
-        float angle = Random.Range(-45f, 45f);
+        float angle = UnityEngine.Random.Range(-45f, 45f);
 
         float rad = angle * Mathf.Deg2Rad;
         direction = new Vector2(
@@ -81,6 +98,7 @@ public class BallController : MonoBehaviour
 
     private void Update()
     {
+        
         if (transform.position.x > right && !isOutside)
         {
             isOutside = true;
@@ -107,19 +125,35 @@ public class BallController : MonoBehaviour
         {
             direction = new Vector2(direction.x, direction.y * -1);
             if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            SpawnBounceParticles(0.0f, boxCollider.size.y / 2, 180.0f);
+            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
         }
 
         if (transform.position.y - boxCollider.size.y / 2 < down && Mathf.Sign(direction.y) < 0)
         {
             direction = new Vector2(direction.x, direction.y * -1);
             if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
+            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
         }
-
-        HandleDoubleSpeed();
-        HandleInvisibility();
     }
 
-    // resets the ball position to the center of the screen
+    private void ShakeCamera(float duration, float magnitude)
+    {
+        if (isOutside) return;
+        CameraShake cmrShk = FindFirstObjectByType<CameraShake>();
+        if (cmrShk != null) cmrShk.StartShake(duration, magnitude);
+    }
+
+    private void SpawnBounceParticles(float xOffset, float yOffset, float zRotation)
+    {
+        Vector3 position = transform.position + new Vector3(xOffset, yOffset, 0f);
+        var ps = Instantiate(wallParticles, position, Quaternion.Euler(0f, 0f, zRotation)).GetComponent<ParticleSystem>();
+
+        var main = ps.main;
+        main.startColor = new Color(spriteRenderer.color.r, spriteRenderer.color.g, spriteRenderer.color.b);
+    }
+
     private void ResetBall()
     {
         if (!gm.gameUp) return;
@@ -135,12 +169,12 @@ public class BallController : MonoBehaviour
 
     void FixedUpdate()
     {
-        rb.MovePosition((Vector2)transform.position + (direction.normalized * speed * (doubleSpeedStacks.Count > 0 ? 1.3f : 1.0f) * Time.fixedDeltaTime));
+        rb.MovePosition((Vector2)transform.position + (direction.normalized * speed * (doubleSpeedStacks > 0 ? 1.3f : 1.0f) * Time.fixedDeltaTime));
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (collision.gameObject.CompareTag("Paddle") && !(IsIntangible() && collision.gameObject != lastPlayerHit))
+        if (collision.gameObject.CompareTag("Paddle") && !(IsIntangible() && collision.gameObject == lastPlayerHit))
         {
             float hitPoint = transform.position.y - collision.transform.position.y;
             float paddleHeight = collision.collider.bounds.size.y;
@@ -161,10 +195,14 @@ public class BallController : MonoBehaviour
                 spriteRenderer.color = new(color.r, color.g, color.b, spriteRenderer.color.a);
             }
 
+            SpawnBounceParticles(Mathf.Sign(direction.x) * boxCollider.size.x / 2, 0.0f, Mathf.Sign(direction.x) > 0 ? -90.0f : 90.0f);
+            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+
             lastPlayerHit = collision.gameObject;
 
             IntangibleForSeconds(intangibilityTimeOnHit);
-            if (collision.gameObject != invisibilityByPlayer) ResetInvisibility();
+
+            bouncedOnPaddle?.Invoke();
         }
 
         audioSource.PlayOneShot(bounceSound);
@@ -190,7 +228,7 @@ public class BallController : MonoBehaviour
         intangibleStacks = 0;
     }
 
-    private bool IsIntangible() { return intangibleStacks < 0; }
+    private bool IsIntangible() { return intangibleStacks > 0; }
 
     private IEnumerator IntangibleForSecondsRoutine(float seconds)
     {
@@ -199,58 +237,84 @@ public class BallController : MonoBehaviour
         if (intangibleStacks > 0) intangibleStacks--;
     }
 
-    public void DoubleSpeedForSeconds(float seconds)
+    private void HandleBounce()
     {
-        doubleSpeedStacks.Add(seconds);
-        greenAura.SetActive(true);
+        if (powerBounceStacks.Count <= 0) return;
+
+        List<Power> endingPowers = new List<Power>();
+
+        foreach (var key in powerBounceStacks.Keys.ToList())
+        {
+            Debug.Log(key + " Stacks: " + powerBounceStacks[key]);
+            powerBounceStacks[key]--;
+            if (powerBounceStacks[key] <= 0) {
+                endingPowers.Add(key);
+                powerBounceStacks.Remove(key);
+            }
+        }
+
+        if (endingPowers.Count <= 0) return;
+
+        if (endingPowers.Contains(Power.Invisibility))
+        {
+            ResetInvisibility();
+        }
+        if (endingPowers.Contains(Power.Double))
+        {
+            ResetDoubleSpeed();
+            stopDoublePoints.Invoke();
+        }
+    }
+    private void StartInvisibility()
+    {
+        StartCoroutine(FadeOutRoutine());
+    }
+    private void ResetInvisibility()
+    {
+        RemoveModifier(Power.Invisibility);
+        StartCoroutine(FadeInRoutine());
+    }
+
+    private void RemoveModifier(Power power)
+    {
+        if (powerBounceStacks.ContainsKey(power)) powerBounceStacks.Remove(power);
+    }
+
+    public void AddBounceDependantModifiier(Power power, int durationInBounces)
+    {
+        if (durationInBounces <= 0) return;
+
+        if (powerBounceStacks.ContainsKey(power))
+        {
+            int currentStacks = powerBounceStacks[power];
+            int newStacks = currentStacks + durationInBounces;
+            powerBounceStacks[power] = newStacks;
+        } else {
+            powerBounceStacks[power] = durationInBounces;
+
+            if (power == Power.Invisibility)
+            {
+                StartInvisibility();
+            }
+        }
+
+        if (power == Power.Double)
+        {
+            greenAura.SetActive(true);
+            startDoublePoints.Invoke();
+        }
+    }
+
+    public bool CheckForPower(Power power)
+    {
+        return powerBounceStacks.ContainsKey(power);
     }
 
     private void ResetDoubleSpeed()
     {
-        doubleSpeedStacks.Clear();
+        RemoveModifier(Power.Double);
+        doubleSpeedStacks = 0;
         greenAura.SetActive(false);
-    }
-
-    private void HandleDoubleSpeed()
-    {
-        for (int i = 0; i < doubleSpeedStacks.Count; i++)
-        {
-            doubleSpeedStacks[i] -= Time.deltaTime;
-            if (doubleSpeedStacks[i] <= 0.0f)
-            {
-                doubleSpeedStacks.RemoveAt(i);
-                if (doubleSpeedStacks.Count <= 0)
-                {
-                    ResetDoubleSpeed();
-                }
-            }
-        }
-    }
-
-    public void InvisibilityForSeconds(float seconds, GameObject player)
-    {
-        if (invisibleTime <= 0.0f) StartCoroutine(FadeOutRoutine());
-        invisibleTime += seconds;
-        invisibilityByPlayer = player;
-    }
-
-    public void ResetInvisibility()
-    {
-        invisibleTime = 0.0f;
-        invisibilityByPlayer = null;
-        StartCoroutine(FadeInRoutine());
-    }
-
-    private void HandleInvisibility()
-    {
-        if (invisibleTime > 0.0f)
-        {
-            invisibleTime -= Time.deltaTime;
-            if (invisibleTime <= 0.0f)
-            {
-                ResetInvisibility();
-            }
-        }
     }
 
     private IEnumerator FadeInRoutine()
@@ -303,8 +367,9 @@ public class BallController : MonoBehaviour
     }
 
 
-    public void TelekinesisBind(Transform playerToFollow, TelekinesisOverlay overlay, GameObject telekinesisSignal)
+    public void TelekinesisBind(Transform playerToFollow, TelekinesisOverlay overlay, GameObject telekinesisSignal, int durationInBounces)
     {
+        AddBounceDependantModifiier(Power.Telekinesis, durationInBounces);
         StartCoroutine(TelekinesisRoutine(playerToFollow, overlay, telekinesisSignal));
     }
 
@@ -312,22 +377,9 @@ public class BallController : MonoBehaviour
     {
         isOnTelekinesis = true;
 
-        float telekinesisStrength = speed / 3f;
-        float telekinesisTime = 2.0f;
+        while (CheckForPower(Power.Telekinesis) && !isOutside) {
 
-        float t = 0.0f;
-
-        while (t < telekinesisTime)
-        {
-            t += Time.deltaTime;
-
-            if (isOutside)
-            {
-                isOnTelekinesis = false;
-                Destroy(overlay.gameObject);
-                Destroy(telekinesisSignal);
-                yield break;
-            }
+            float telekinesisStrength = speed / 3f;
 
             Vector2 newDirection = Vector2.zero;
             float tolerance = 0.5f;
@@ -348,8 +400,16 @@ public class BallController : MonoBehaviour
             yield return null;
         }
 
+        RemoveModifier(Power.Telekinesis);
         isOnTelekinesis = false;
-        overlay.FadeOut();
         Destroy(telekinesisSignal);
+
+        if (isOutside) {
+            Destroy(overlay.gameObject);
+        }
+        else {
+            overlay.FadeOut();
+        }
+        
     }
 }

@@ -48,7 +48,7 @@ public class GameManagerController : MonoBehaviour
     [SerializeField] private ControlSet p2ControlSet;
 
     [Header("Config")]
-    [SerializeField] private float timeBetweenMultiplierIncreases = 20.0f;
+    [SerializeField] private int bouncesBetweenMultiplierIncreases = 8;
     [SerializeField] private int pointMultiplier = 1;
 
     [Header("Sounds")]
@@ -56,10 +56,12 @@ public class GameManagerController : MonoBehaviour
     [SerializeField] private AudioClip explosionSound;
     [SerializeField] private AudioClip winSound;
 
-    private List<float> doublePointStacks = new List<float>();
+    private int doublePointStacks = 0;
 
     private bool paused = false;
     private bool isRatioSmall = false;
+
+    private int bouncesForMultiplierIncrease;
 
     public bool gameUp { get; private set; } = false;
 
@@ -80,13 +82,18 @@ public class GameManagerController : MonoBehaviour
     {
         playerInput.actions["Pause"].performed += TogglePause;
         StartCoroutine(StartGameRoutine());
-        StartCoroutine(MultiplierIncreaseRoutine());
     }
 
     private void Update()
     {
         if (gameUp) WinCheck();
-        HandleDoublePointTimers();
+    }
+
+    private void OnDestroy()
+    {
+        ballController.bouncedOnPaddle -= HandlePaddleBounce;
+        ballController.startDoublePoints -= ApplyDoublePoints;
+        ballController.stopDoublePoints -= ResetDoublePoints;
     }
 
     public PlayerPowerController GetPowerControllerFromPlayer(PlayerID playerID)
@@ -174,6 +181,9 @@ public class GameManagerController : MonoBehaviour
 
         GameObject ball = Instantiate(ballPrefab, Vector2.zero, Quaternion.identity);
         ballController = ball.GetComponent<BallController>();
+        ballController.bouncedOnPaddle += HandlePaddleBounce;
+        ballController.startDoublePoints += ApplyDoublePoints;
+        ballController.stopDoublePoints += ResetDoublePoints;
         WriteMultiplierText();
         player1ScoreUI.WriteScore();
         player2ScoreUI.WriteScore();
@@ -204,18 +214,19 @@ public class GameManagerController : MonoBehaviour
 
     private int GetFinalMultiplier()
     {
-        return pointMultiplier * (doublePointStacks.Count > 0 ? (doublePointStacks.Count * 2) : 1);
+        return pointMultiplier * (doublePointStacks > 0 ? (doublePointStacks * 2) : 1);
     }
 
-    IEnumerator MultiplierIncreaseRoutine()
+    private void HandlePaddleBounce()
     {
-        while (true)
+        bouncesForMultiplierIncrease++;
+        if (bouncesForMultiplierIncrease >= bouncesBetweenMultiplierIncreases)
         {
-            yield return new WaitForSeconds(timeBetweenMultiplierIncreases);
             pointMultiplier++;
             WriteMultiplierText();
             audioSource.PlayOneShot(multiplierUpSound);
             StartCoroutine(MultiplierTextIncreaseEffectRoutine());
+            bouncesForMultiplierIncrease = 0;
         }
     }
 
@@ -256,9 +267,9 @@ public class GameManagerController : MonoBehaviour
         multiplierTextEffect2.text = "";
     }
 
-    public void ApplyDoublePointsForSeconds(float seconds)
+    public void ApplyDoublePoints()
     {
-        doublePointStacks.Add(seconds);
+        doublePointStacks++;
         multiplierText.color = Color.green;
         multiplierText2.color = Color.green;
         WriteMultiplierText();
@@ -267,26 +278,10 @@ public class GameManagerController : MonoBehaviour
 
     public void ResetDoublePoints()
     {
-        doublePointStacks.Clear();
+        doublePointStacks = 0;
         multiplierText.color = Color.white;
         multiplierText2.color = Color.white;
         if (gameUp) WriteMultiplierText();
-    }
-
-    private void HandleDoublePointTimers()
-    {
-        for (int i = 0; i < doublePointStacks.Count; i++)
-        {
-            doublePointStacks[i] -= Time.deltaTime;
-            if (doublePointStacks[i] <= 0.0f)
-            {
-                doublePointStacks.RemoveAt(i);
-                if (doublePointStacks.Count <= 0)
-                {
-                    ResetDoublePoints();
-                }
-            }
-        }
     }
 
     public PlayerInput GetPlayerInput()
