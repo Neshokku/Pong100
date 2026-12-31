@@ -14,6 +14,8 @@ public class BallController : MonoBehaviour
     private Dictionary<Power, int> powerBounceStacks = new Dictionary<Power, int>();
 
     [SerializeField] private float initialSpeed = 1.0f;
+    [SerializeField] private float maxInitialSpeed = 3.0f;
+    [SerializeField] private float initialSpeedIncremental = 0.5f;
     private float speed;
     [SerializeField] private float onCollisionSpeedAdd = 0.2f;
     [SerializeField] private float maxSpeed = 10.0f;
@@ -100,27 +102,21 @@ public class BallController : MonoBehaviour
 
     private void Update()
     {
-        
+
         if (transform.position.x > right && !isOutside)
         {
-            isOutside = true;
-            gm?.AddScoreToPlayer1(1);
-            gm?.ResetDoublePoints();
             lastOut = 1;
-            audioSource.PlayOneShot(pointSound, 2.0f);
-            ResetInvisibility();
-            Invoke(nameof(ResetBall), 1.2f);
+            gm?.AddScoreToPlayer1(1);
+            isOutside = true;
+            OnBallGoal();
         }
 
         if (transform.position.x < left && !isOutside)
         {
-            isOutside = true;
-            gm?.AddScoreToPlayer2(1);
-            gm?.ResetDoublePoints();
             lastOut = -1;
-            audioSource.PlayOneShot(pointSound, 2.0f);
-            ResetInvisibility();
-            Invoke(nameof(ResetBall), 1.2f);
+            gm?.AddScoreToPlayer2(1);
+            isOutside = true;
+            OnBallGoal();
         }
 
         if (transform.position.y + boxCollider.size.y / 2 > up && Mathf.Sign(direction.y) > 0)
@@ -145,6 +141,15 @@ public class BallController : MonoBehaviour
             SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
             BounceShake();
         }
+    }
+
+    private void OnBallGoal()
+    {
+        gm?.ResetDoublePoints();
+        audioSource.PlayOneShot(pointSound, 2.0f);
+        ResetInvisibility();
+        initialSpeed = Mathf.Clamp(initialSpeed + initialSpeedIncremental, 0.0f, maxInitialSpeed);
+        Invoke(nameof(ResetBall), 1.2f);
     }
 
     private void BounceShake()
@@ -319,6 +324,7 @@ public class BallController : MonoBehaviour
         {
             greenAura.SetActive(true);
             startDoublePoints.Invoke();
+            doubleSpeedStacks++;
         }
     }
 
