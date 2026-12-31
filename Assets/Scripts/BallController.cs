@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -9,10 +10,8 @@ public class BallController : MonoBehaviour
     // Base
     private float originalBallAlpha;
     private float originalGreenAuraAlpha;
-
     private List<float> doubleSpeedStacks = new List<float>();
-    private float invisibleTime = 0.0f;
-    private Dictionary<Power, int> powerBounceStacks;
+    private Dictionary<Power, int> powerBounceStacks = new Dictionary<Power, int>();
 
     [SerializeField] private float initialSpeed = 1.0f;
     private float speed;
@@ -45,7 +44,6 @@ public class BallController : MonoBehaviour
     private BoxCollider2D boxCollider;
     private GameManagerController gm;
     public GameObject lastPlayerHit { get; private set; }
-    private GameObject invisibilityByPlayer;
     [Header("Sounds")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private AudioClip pointSound;
@@ -65,6 +63,15 @@ public class BallController : MonoBehaviour
         spriteRenderer = GetComponentInChildren<SpriteRenderer>();
         boxCollider = GetComponent<BoxCollider2D>();
         gm = FindFirstObjectByType<GameManagerController>();
+    }
+
+    private void OnEnable()
+    {
+        bouncedOnPaddle += HandleBounce;
+    }
+    private void OnDisable()
+    {
+        bouncedOnPaddle -= HandleBounce;
     }
 
     // randomizes the direction of the ball
@@ -119,7 +126,6 @@ public class BallController : MonoBehaviour
         }
 
         HandleDoubleSpeed();
-        HandleInvisibility();
     }
 
     private void ResetBall()
@@ -168,8 +174,6 @@ public class BallController : MonoBehaviour
             IntangibleForSeconds(intangibilityTimeOnHit);
 
             bouncedOnPaddle?.Invoke();
-
-            if (collision.gameObject != invisibilityByPlayer) ResetInvisibility();
         }
 
         audioSource.PlayOneShot(bounceSound);
@@ -204,6 +208,63 @@ public class BallController : MonoBehaviour
         if (intangibleStacks > 0) intangibleStacks--;
     }
 
+    private void HandleBounce()
+    {
+        if (powerBounceStacks.Count <= 0) return;
+
+        List<Power> endingPowers = new List<Power>();
+
+        foreach(var key in powerBounceStacks.Keys.ToList())
+        {
+            powerBounceStacks[key]--;
+            if (powerBounceStacks[key] <= 0) {
+                endingPowers.Add(key);
+                powerBounceStacks.Remove(key);
+            }
+        }
+
+        if (endingPowers.Count <= 0) return;
+
+        if (endingPowers.Contains(Power.Invisibility))
+        {
+            ResetInvisibility();
+        }
+    }
+    private void StartInvisibility()
+    {
+        StartCoroutine(FadeOutRoutine());
+    }
+    private void ResetInvisibility()
+    {
+        StartCoroutine(FadeInRoutine());
+    }
+
+    public void AddBounceDependantModifiier(Power power, int durationInBounces)
+    {
+        if (durationInBounces <= 0) return;
+
+        if (powerBounceStacks.ContainsKey(power))
+        {
+            int currentStacks = powerBounceStacks[power];
+            int newStacks = currentStacks + durationInBounces;
+            powerBounceStacks[power] = newStacks;
+        } else {
+            powerBounceStacks[power] = durationInBounces;
+
+            if (power == Power.Invisibility)
+            {
+                StartInvisibility();
+            }
+        }
+
+
+    }
+
+    public bool CheckForPower(Power power)
+    {
+        return powerBounceStacks.ContainsKey(power);
+    }
+
     public void DoubleSpeedForSeconds(float seconds)
     {
         doubleSpeedStacks.Add(seconds);
@@ -228,32 +289,6 @@ public class BallController : MonoBehaviour
                 {
                     ResetDoubleSpeed();
                 }
-            }
-        }
-    }
-
-    public void InvisibilityForSeconds(float seconds, GameObject player)
-    {
-        if (invisibleTime <= 0.0f) StartCoroutine(FadeOutRoutine());
-        invisibleTime += seconds;
-        invisibilityByPlayer = player;
-    }
-
-    public void ResetInvisibility()
-    {
-        invisibleTime = 0.0f;
-        invisibilityByPlayer = null;
-        StartCoroutine(FadeInRoutine());
-    }
-
-    private void HandleInvisibility()
-    {
-        if (invisibleTime > 0.0f)
-        {
-            invisibleTime -= Time.deltaTime;
-            if (invisibleTime <= 0.0f)
-            {
-                ResetInvisibility();
             }
         }
     }

@@ -29,7 +29,7 @@ public class PlayerPowerController : MonoBehaviour
     [SerializeField] private AudioClip doubleSound;
 
     [Header("InvisibilityConfig")]
-    [SerializeField] private float invisibilityTime = 1.0f;
+    [SerializeField] private int invisibilityBounces = 2;
     [SerializeField] private AudioClip invisibilitySound;
 
     [Header("TelekinesisConfig")]
@@ -172,13 +172,13 @@ public class PlayerPowerController : MonoBehaviour
         {
             BallController ballController = FindFirstObjectByType<BallController>();
 
-            if (ballController == null || ballController.isOutside)
+            if (ballController == null || ballController.isOutside || ballController.CheckForPower(Power.Invisibility))
             {
                 cancelPowerLoss = true;
             }
             else
             {
-                ballController?.InvisibilityForSeconds(invisibilityTime, gameObject);
+                ballController?.AddBounceDependantModifiier(Power.Invisibility, invisibilityBounces);
                 Instantiate(invisibilityVFX, ballController.gameObject.transform.position, Quaternion.identity);
                 mainSource.PlayOneShot(invisibilitySound);
             }
