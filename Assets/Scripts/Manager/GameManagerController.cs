@@ -83,11 +83,13 @@ public class GameManagerController : MonoBehaviour
         if (GameSettings.instance.matchType == MatchType.PlayerVSCPU)
         {
             player2Controller.gameObject.AddComponent<RobotController>().Initialize(this, p1PowerController);
-        }
-
-        if (GameSettings.instance.matchType == MatchType.PlayerVSCPU)
-        {
             p2ControlSet.gameObject.SetActive(false);
+            Transform player2ScoreTransform = player2ScoreUI.gameObject.transform;
+            player2ScoreTransform.rotation = Quaternion.Euler(player2ScoreTransform.rotation.eulerAngles.x, player2ScoreTransform.rotation.eulerAngles.y, player2ScoreTransform.rotation.eulerAngles.z + 180);
+            Transform multiplierText1Transform = multiplierText.gameObject.transform;
+            Transform multiplierTextEffect1Transform = multiplierTextEffect.gameObject.transform;
+            multiplierText1Transform.rotation = Quaternion.Euler(multiplierText1Transform.rotation.eulerAngles.x, multiplierText1Transform.rotation.eulerAngles.y, multiplierText1Transform.rotation.eulerAngles.z + 180);
+            multiplierTextEffect1Transform.rotation = Quaternion.Euler(multiplierTextEffect1Transform.rotation.eulerAngles.x, multiplierTextEffect1Transform.rotation.eulerAngles.y, multiplierTextEffect1Transform.rotation.eulerAngles.z + 180);
         }
             
     }
