@@ -3,12 +3,12 @@ using UnityEngine;
 public class RobotController : MonoBehaviour
 {
     [Header("Difficulty")]
-    public float reactionTime = 0.15f;
-    public float aimError = 1.25f;
+    public float reactionTime = 0.30f;
+    public float aimError = 1.35f;
     public float powerCooldown = 1.5f;
     public float minInversionAngle = 20f;
     public float searchRange = 1.5f;
-    [Range(0f, 1f)] public float anticipateChance = 0.6f;
+    [Range(0f, 1f)] public float anticipateChance = 0.5f;
 
     private const float DeadZone = 0.15f;
     private const float WallY = 5.0f;
