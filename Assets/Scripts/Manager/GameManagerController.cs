@@ -151,6 +151,7 @@ public class GameManagerController : MonoBehaviour
             player2ScoreUI.gameObject.SetActive(false);
             player2Controller.Lose();
             gameUp = false;
+            if (GameSettings.instance.matchType == MatchType.PlayerVSCPU) GameSettings.instance.IncreaseWinsAgainstRobot();
         }
 
         if (!gameUp) StopGame();

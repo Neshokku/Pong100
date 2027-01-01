@@ -10,6 +10,9 @@ public class GameSettings : MonoBehaviour
 
     public MatchType matchType { get; set; } = MatchType.PlayerVSPlayer;
 
+    // Stats
+    public int winsAgainstRobot { get; private set; } = 0;
+
     [Header("References")]
     [SerializeField] AudioMixer audioMixer;
 
@@ -71,6 +74,20 @@ public class GameSettings : MonoBehaviour
             PlayerPrefs.SetFloat("BGMVol", 0f);
         }
 
+        if (PlayerPrefs.HasKey("WinsAgainstRobot"))
+        {
+            winsAgainstRobot = PlayerPrefs.GetInt("WinsAgainstRobot");
+        } else
+        {
+            PlayerPrefs.SetInt("WinsAgainstRobot", 0);
+        }
+
+    }
+
+    public void IncreaseWinsAgainstRobot()
+    {
+        winsAgainstRobot++;
+        PlayerPrefs.SetInt("WinsAgainstRobot", winsAgainstRobot);
     }
 
     public void SetControlTypeForPlayer(PlayerID playerId, ControlType controlType)
