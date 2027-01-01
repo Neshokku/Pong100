@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,6 +24,7 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Components")]
     [SerializeField] AudioSource audioSource;
+    [SerializeField] TextMeshProUGUI winAgainstRobotCounter;
 
     [Header("Sounds")]
     [SerializeField] AudioClip clickSound;
@@ -31,6 +33,7 @@ public class MainMenuController : MonoBehaviour
     private void Awake()
     {
         SetScreen(MenuScreens.Main);
+        winAgainstRobotCounter.text = GameSettings.instance.winsAgainstRobot.ToString();
     }
 
     public void StartGame()

@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class PlayerPointsUI : MonoBehaviour
 {
-    public int score { get; private set; } = 0;
+    public int score = 0;
     
     private TextMeshProUGUI textMesh;
     private RectTransform rectTransform;

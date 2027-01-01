@@ -1389,6 +1389,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47278baa1d966d6478b26bf153d3e4d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPointsUI
+  score: 99
   indicatorPrefab: {fileID: 5007805540335134231, guid: b1bd82b947011474288d0dc09b2cc4cf, type: 3}
   maxPoints: 100
   minPoints: 0
@@ -2003,6 +2004,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 47278baa1d966d6478b26bf153d3e4d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPointsUI
+  score: 0
   indicatorPrefab: {fileID: 5007805540335134231, guid: b1bd82b947011474288d0dc09b2cc4cf, type: 3}
   maxPoints: 100
   minPoints: 0
