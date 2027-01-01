@@ -8,6 +8,8 @@ public class PaddleInput : MonoBehaviour
 
     private PlayerInput playerInput;
 
+    private bool isCPU;
+
     [Header("Controls")]
     [SerializeField] private string movementActionName;
     [SerializeField] private string usePowerActionName;
@@ -31,8 +33,17 @@ public class PaddleInput : MonoBehaviour
 
     void Update()
     {
-        input = playerInput.actions[movementActionName].ReadValue<Vector2>();
+        if (!isCPU) input = playerInput.actions[movementActionName].ReadValue<Vector2>();
     }
 
     public void OnPowerUsed(InputAction.CallbackContext callbackContext) => powerKeyPressed?.Invoke();
+
+    public void SetCPUControl()
+    {
+        isCPU = true;
+        playerInput.actions[usePowerActionName].performed -= OnPowerUsed;
+    }
+
+    public void SetCPUInput(float y) => input = new Vector2(0f, y);
+    public void PressPower() => powerKeyPressed?.Invoke();
 }

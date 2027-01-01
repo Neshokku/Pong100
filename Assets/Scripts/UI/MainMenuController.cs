@@ -40,6 +40,18 @@ public class MainMenuController : MonoBehaviour
         SceneTransitionManager.Instance.ChangeScene(matchSceneName);
     }
 
+    public void StartVsPlayer()
+    {
+        GameSettings.instance.matchType = MatchType.PlayerVSPlayer;
+        StartGame();
+    }
+
+    public void StartVsCPU()
+    {
+        GameSettings.instance.matchType = MatchType.PlayerVSCPU;
+        StartGame();
+    }
+
     public void SetScreen(MenuScreens screen)
     {
         audioSource.PlayOneShot(clickSound);

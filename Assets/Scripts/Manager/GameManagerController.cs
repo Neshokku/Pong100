@@ -30,6 +30,8 @@ public class GameManagerController : MonoBehaviour
     private PlayerPowerController p1PowerController;
     private PlayerPowerController p2PowerController;
 
+    public BallController Ball => ballController;
+
 
     [Header("References")]
     [SerializeField] private PlayerInput playerInput;
@@ -76,6 +78,17 @@ public class GameManagerController : MonoBehaviour
         player2Controller = Instantiate(player2GameObject, new Vector3(player2Spawn.position.x, player2Spawn.position.y), Quaternion.identity).GetComponent<PlayerController>();
         p1PowerController = player1Controller.gameObject.GetComponent<PlayerPowerController>();
         p2PowerController = player2Controller.gameObject.GetComponent<PlayerPowerController>();
+
+        if (GameSettings.instance.matchType == MatchType.PlayerVSCPU)
+        {
+            player2Controller.gameObject.AddComponent<RobotController>().Initialize(this, p1PowerController);
+        }
+
+        if (GameSettings.instance.matchType == MatchType.PlayerVSCPU)
+        {
+            p2ControlSet.gameObject.SetActive(false);
+        }
+            
     }
 
     void Start()

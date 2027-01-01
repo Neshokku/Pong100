@@ -8,6 +8,8 @@ public class GameSettings : MonoBehaviour
     public ControlType p1ControlType { get; private set; }
     public ControlType p2ControlType { get; private set; }
 
+    public MatchType matchType { get; set; } = MatchType.PlayerVSPlayer;
+
     [Header("References")]
     [SerializeField] AudioMixer audioMixer;
 
