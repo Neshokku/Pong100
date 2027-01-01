@@ -13,7 +13,9 @@ public class BallController : MonoBehaviour
     public int doubleSpeedStacks { get; private set; }
     private Dictionary<Power, int> powerBounceStacks = new Dictionary<Power, int>();
 
-    [SerializeField] private float initialSpeed = 1.0f;
+    [SerializeField] private float initialSpeed = 6.0f;
+    [SerializeField] private float maxInitialSpeed = 8.0f;
+    [SerializeField] private float initialSpeedIncremental = 0.5f;
     private float speed;
     [SerializeField] private float onCollisionSpeedAdd = 0.2f;
     [SerializeField] private float maxSpeed = 10.0f;
@@ -51,11 +53,13 @@ public class BallController : MonoBehaviour
     [SerializeField] private AudioClip pointSound;
     [SerializeField] private AudioClip bounceSound;
     [SerializeField] private AudioClip invisibilitySound;
+    [SerializeField] private AudioClip strongBounceSound;
 
     [Header("VFX")]
     [SerializeField] private GameObject wallParticles;
     [SerializeField] private float bounceShakeDuration = 0.1f;
-    [SerializeField] private float bounceShakeMagnitude = 0.1f;
+    [SerializeField] private float minBounceShakeMagnitude = 0.05f;
+    [SerializeField] private float maxBounceShakeMagnitude = 0.2f;
 
     void Start()
     {
@@ -98,44 +102,61 @@ public class BallController : MonoBehaviour
 
     private void Update()
     {
-        
+
         if (transform.position.x > right && !isOutside)
         {
-            isOutside = true;
-            gm?.AddScoreToPlayer1(1);
-            gm?.ResetDoublePoints();
             lastOut = 1;
-            audioSource.PlayOneShot(pointSound, 2.0f);
-            ResetInvisibility();
-            Invoke(nameof(ResetBall), 1.2f);
+            gm?.AddScoreToPlayer1(1);
+            isOutside = true;
+            OnBallGoal();
         }
 
         if (transform.position.x < left && !isOutside)
         {
-            isOutside = true;
-            gm?.AddScoreToPlayer2(1);
-            gm?.ResetDoublePoints();
             lastOut = -1;
-            audioSource.PlayOneShot(pointSound, 2.0f);
-            ResetInvisibility();
-            Invoke(nameof(ResetBall), 1.2f);
+            gm?.AddScoreToPlayer2(1);
+            isOutside = true;
+            OnBallGoal();
         }
 
         if (transform.position.y + boxCollider.size.y / 2 > up && Mathf.Sign(direction.y) > 0)
         {
             direction = new Vector2(direction.x, direction.y * -1);
-            if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            if (!isOutside)
+            {
+                audioSource.PlayOneShot(bounceSound);
+            }
             SpawnBounceParticles(0.0f, boxCollider.size.y / 2, 180.0f);
-            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+            BounceShake();
+
         }
 
         if (transform.position.y - boxCollider.size.y / 2 < down && Mathf.Sign(direction.y) < 0)
         {
             direction = new Vector2(direction.x, direction.y * -1);
-            if (!isOutside) audioSource.PlayOneShot(bounceSound);
+            if (!isOutside)
+            {
+                audioSource.PlayOneShot(bounceSound);
+            }
             SpawnBounceParticles(0.0f, -boxCollider.size.y / 2, 0.0f);
-            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+            BounceShake();
         }
+    }
+
+    private void OnBallGoal()
+    {
+        gm?.ResetDoublePoints();
+        audioSource.PlayOneShot(pointSound, 2.0f);
+        ResetInvisibility();
+        initialSpeed = Mathf.Clamp(initialSpeed + initialSpeedIncremental, 0.0f, maxInitialSpeed);
+        Invoke(nameof(ResetBall), 1.2f);
+    }
+
+    private void BounceShake()
+    {
+        float magnitude = Mathf.LerpUnclamped(minBounceShakeMagnitude, maxBounceShakeMagnitude, speed / maxSpeed);
+        Debug.Log("Bounce Shake Magnitude: " + magnitude);
+        ShakeCamera(bounceShakeDuration, magnitude);
     }
 
     private void ShakeCamera(float duration, float magnitude)
@@ -196,7 +217,7 @@ public class BallController : MonoBehaviour
             }
 
             SpawnBounceParticles(Mathf.Sign(direction.x) * boxCollider.size.x / 2, 0.0f, Mathf.Sign(direction.x) > 0 ? -90.0f : 90.0f);
-            ShakeCamera(bounceShakeDuration, bounceShakeMagnitude);
+            BounceShake();
 
             lastPlayerHit = collision.gameObject;
 
@@ -206,6 +227,7 @@ public class BallController : MonoBehaviour
         }
 
         audioSource.PlayOneShot(bounceSound);
+        audioSource.PlayOneShot(strongBounceSound, Mathf.Lerp(0.0f, 1.5f, speed / maxSpeed));
     }
 
     public void SetDirection(Vector2 dir)
@@ -302,6 +324,7 @@ public class BallController : MonoBehaviour
         {
             greenAura.SetActive(true);
             startDoublePoints.Invoke();
+            doubleSpeedStacks++;
         }
     }
 

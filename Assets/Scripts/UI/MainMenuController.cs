@@ -21,6 +21,13 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] GameObject audioScreen;
     [SerializeField] GameObject powerSelection;
 
+    [Header("Components")]
+    [SerializeField] AudioSource audioSource;
+
+    [Header("Sounds")]
+    [SerializeField] AudioClip clickSound;
+    [SerializeField] AudioClip startSound;
+
     private void Awake()
     {
         SetScreen(MenuScreens.Main);
@@ -28,11 +35,14 @@ public class MainMenuController : MonoBehaviour
 
     public void StartGame()
     {
+        audioSource.PlayOneShot(clickSound);
+        audioSource.PlayOneShot(startSound);
         SceneTransitionManager.Instance.ChangeScene(matchSceneName);
     }
 
     public void SetScreen(MenuScreens screen)
     {
+        audioSource.PlayOneShot(clickSound);
         main.SetActive(screen == MenuScreens.Main);
         settings.SetActive(screen == MenuScreens.Settings);
         controlSelection.SetActive(screen == MenuScreens.ControlSelection);
