@@ -36,6 +36,7 @@ public class GameManagerController : MonoBehaviour
     [Header("References")]
     [SerializeField] private PlayerInput playerInput;
     [SerializeField] private PlayerPointsUI player1ScoreUI;
+    public PlayerPointsUI Player1ScoreUI => player1ScoreUI;
     [SerializeField] private PlayerPointsUI player2ScoreUI;
     [SerializeField] private TextMeshProUGUI counterText;
     [SerializeField] private TextMeshProUGUI multiplierText;

@@ -9,6 +9,7 @@ public class RobotController : MonoBehaviour
     public float minInversionAngle = 20f;
     public float searchRange = 1.5f;
     [Range(0f, 1f)] public float anticipateChance = 0.5f;
+    public int focusHealthThreshold = 50;
 
     private const float DeadZone = 0.15f;
     private const float WallY = 5.0f;
@@ -42,6 +43,29 @@ public class RobotController : MonoBehaviour
         input.SetCPUControl();
     }
 
+    private float GetModifiedReactionTime()
+    {
+        if (gm.Player1ScoreUI.score >= focusHealthThreshold)
+        {
+            return reactionTime / 2.0f;
+        } else
+        {
+            return reactionTime;
+        }
+    }
+
+    private float GetModifiedAimError()
+    {
+        if (gm.Player1ScoreUI.score >= focusHealthThreshold)
+        {
+            return aimError - 0.1f;
+        }
+        else
+        {
+            return aimError;
+        }
+    }
+
     private void Update()
     {
         BallController ball = gm.Ball;
@@ -54,7 +78,7 @@ public class RobotController : MonoBehaviour
 
         if (Time.time >= nextThink)
         {
-            nextThink = Time.time + reactionTime;
+            nextThink = Time.time + GetModifiedReactionTime();
             Think(ball);
         }
 
@@ -69,7 +93,7 @@ public class RobotController : MonoBehaviour
 
         if (approaching && !wasApproaching)
         {
-            error = Random.Range(-aimError, aimError) * box.size.y / 2f;
+            error = Random.Range(-GetModifiedAimError(), GetModifiedAimError()) * box.size.y / 2f;
             anticipating = Random.value < anticipateChance;
         }
         wasApproaching = approaching;
